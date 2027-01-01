@@ -1,0 +1,17 @@
+# Python virtual environment & bytecode
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local runtime database & logs (contains local activity & PIN hash)
+monitor.db
+monitor.db-wal
+monitor.db-shm
+logs/
+
+# Editor / OS files
+.vscode/
+.pytest_cache/
+*.tmp

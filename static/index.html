@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Win11 Local Monitor</title>
+  <script src="/static/vendor/tailwindcss-browser.js"></script>
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg: #ECEFF4;
+      --card: #F5F7FA;
+      --border: #D8DEE9;
+      --text: #1E2430;
+      --muted: #5B6577;
+      --accent-fill: #3B82F6;
+      --accent-text: #2563EB;
+      --ok: #047857;
+      --warn: #B45309;
+      --danger: #B91C1C;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0F1115;
+      --card: #161920;
+      --border: #252A35;
+      --text: #EAECEF;
+      --muted: #9AA3B2;
+      --accent-fill: #3B82F6;
+      --accent-text: #60A5FA;
+      --ok: #10B981;
+      --warn: #F59E0B;
+      --danger: #EF4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      box-shadow: none !important;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .flat-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    .flat-input {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    .flat-input:focus {
+      outline: 2px solid var(--accent-fill);
+      outline-offset: -1px;
+    }
+
+    .flat-btn {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .flat-btn:hover:not(:disabled) {
+      border-color: var(--muted);
+    }
+
+    .flat-btn:disabled,
+    .flat-btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .flat-btn-primary {
+      background-color: var(--accent-fill);
+      border: 1px solid var(--accent-fill);
+      border-radius: 8px;
+      color: #F5F7FA;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+    }
+
+    .nav-link.active {
+      color: var(--accent-text);
+      background-color: var(--bg);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    .nav-badge {
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      color: var(--accent-text);
+      background-color: var(--bg);
+      border-color: var(--border);
+    }
+
+    .tag-label {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .data-table th {
+      text-align: left;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+      padding: 10px 12px 10px 0;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .data-table th.sortable {
+      cursor: pointer;
+    }
+
+    .data-table th.sortable:hover {
+      color: var(--text);
+    }
+
+    .data-table th.num {
+      text-align: right;
+    }
+
+    .data-table td {
+      padding: 10px 12px 10px 0;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .data-table tr.expandable {
+      cursor: pointer;
+    }
+
+    .data-table tr.expandable:hover td {
+      background-color: var(--bg);
+    }
+
+    .data-table tr.detail-row td {
+      background-color: var(--bg);
+      padding: 12px 16px;
+    }
+
+    .stale-banner {
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: var(--danger);
+      background-color: var(--card);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .sidebar-shell {
+      width: 100%;
+      background-color: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (min-width: 768px) {
+      .sidebar-shell {
+        width: 220px;
+        min-height: 100vh;
+        border-bottom: none;
+        border-right: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Login / First-Run PIN Setup Screen -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-6">
+    <div class="flat-card w-full max-w-md space-y-5">
+      <div class="flex items-center justify-between">
+        <h1 class="text-xl font-semibold" id="authTitle">Win11 Monitor</h1>
+        <button id="authThemeToggle" type="button" class="flat-btn text-xs">Theme</button>
+      </div>
+      <p id="authSubtitle" style="color: var(--muted);">Loading authentication status...</p>
+
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label for="authPinInput" class="block mb-1.5" style="color: var(--muted);">PIN (4–64 characters)</label>
+          <input id="authPinInput" type="password" autocomplete="current-password" minlength="4" maxlength="64" required class="flat-input w-full" placeholder="Enter PIN" />
+        </div>
+        <div id="authConfirmWrap" class="hidden">
+          <label for="authPinConfirm" class="block mb-1.5" style="color: var(--muted);">Confirm PIN</label>
+          <input id="authPinConfirm" type="password" autocomplete="new-password" minlength="4" maxlength="64" class="flat-input w-full" placeholder="Confirm PIN" />
+        </div>
+        <div id="authError" class="hidden text-sm" style="color: var(--danger);"></div>
+        <button id="authSubmitBtn" type="submit" class="flat-btn-primary w-full">Sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Action Modal (Change PIN / Stop Daemon) -->
+  <div id="actionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(15, 17, 21, 0.55);">
+    <div class="flat-card w-full max-w-md space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="modalTitle" class="text-base font-semibold">Confirm Action</h2>
+        <button id="modalClose" type="button" class="flat-btn">Close</button>
+      </div>
+      <form id="modalForm" class="space-y-3">
+        <div>
+          <label id="modalPin1Label" for="modalPin1" class="block mb-1" style="color: var(--muted);">Current PIN</label>
+          <input id="modalPin1" type="password" required class="flat-input w-full" />
+        </div>
+        <div id="modalPin2Wrap" class="hidden">
+          <label for="modalPin2" class="block mb-1" style="color: var(--muted);">New PIN (4–64 characters)</label>
+          <input id="modalPin2" type="password" minlength="4" maxlength="64" class="flat-input w-full" />
+        </div>
+        <div id="modalError" class="hidden text-sm" style="color: var(--danger);"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="modalCancel" type="button" class="flat-btn">Cancel</button>
+          <button id="modalSubmit" type="submit" class="flat-btn-primary">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Disarm Away Mode PIN Modal (No Page Reload) -->
+  <div id="disarmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(15, 17, 21, 0.55);">
+    <div class="flat-card w-full max-w-md space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">Disarm Away Mode</h2>
+        <button id="disarmModalClose" type="button" class="flat-btn">Close</button>
+      </div>
+      <p style="color: var(--muted);">Enter your dashboard PIN to disarm Away Mode and view the session report.</p>
+      <form id="disarmModalForm" class="space-y-3">
+        <div>
+          <label for="disarmModalPin" class="block mb-1" style="color: var(--muted);">Dashboard PIN</label>
+          <input id="disarmModalPin" type="password" required class="flat-input w-full" placeholder="Enter PIN" />
+        </div>
+        <div id="disarmModalError" class="hidden text-sm" style="color: var(--danger);"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="disarmModalCancel" type="button" class="flat-btn">Cancel</button>
+          <button id="disarmModalSubmit" type="submit" class="flat-btn-primary">Disarm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 flat-card" style="padding: 12px 16px;"></div>
+
+  <!-- Authenticated App Shell -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- 220px Left Sidebar -->
+    <aside class="sidebar-shell shrink-0 p-4 flex flex-col justify-between">
+      <div class="space-y-6">
+        <div class="px-2 pt-1">
+          <div class="text-base font-semibold">Win11 Monitor</div>
+          <div id="sidebarStatusLine" class="text-sm mt-0.5" style="color: var(--muted);">Stopped</div>
+        </div>
+
+        <nav id="sidebarNav" class="space-y-1">
+          <button type="button" class="nav-link active" data-view="overview"><span>Overview</span></button>
+          <button type="button" class="nav-link" data-view="files"><span>Files</span></button>
+          <button type="button" class="nav-link" data-view="space"><span>Space</span></button>
+          <button type="button" class="nav-link" data-view="alerts">
+            <span>Alerts</span>
+            <span id="navAlertsBadge" class="hidden nav-badge">0</span>
+          </button>
+          <button type="button" class="nav-link" data-view="away">
+            <span>Away Mode</span>
+            <span id="navAwayState" class="text-xs" style="color: var(--muted);"></span>
+          </button>
+          <button type="button" class="nav-link" data-view="settings"><span>Settings</span></button>
+        </nav>
+      </div>
+
+      <div class="pt-4 mt-6 border-t space-y-2" style="border-color: var(--border);">
+        <button id="btnThemeToggle" type="button" class="flat-btn w-full text-left">Theme: Light</button>
+        <button id="btnSignOut" type="button" class="flat-btn w-full text-left">Sign out</button>
+      </div>
+    </aside>
+
+    <!-- Centered Main Canvas (max-w-5xl) -->
+    <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+      <div class="max-w-5xl mx-auto space-y-6">
+
+        <!-- Stale Heartbeat Banner -->
+        <div id="staleBanner" class="hidden stale-banner">
+          Daemon heartbeat is stale or SSE stream disconnected. Live monitoring may be stopped.
+        </div>
+
+        <!-- VIEW: OVERVIEW -->
+        <section id="view-overview" class="space-y-6">
+          <div class="flex items-center justify-between gap-4">
+            <h1 class="text-xl font-semibold">Overview</h1>
+            <span id="sseStatusText" class="text-sm" style="color: var(--muted);">Connecting stream...</span>
+          </div>
+
+          <!-- Row 1: Three Stat Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="flat-card space-y-1">
+              <div style="color: var(--muted);">C: Free Space</div>
+              <div id="kpiFreeSpace" class="text-2xl font-semibold" style="font-variant-numeric: tabular-nums;">Loading...</div>
+              <div id="kpiDriveSub" class="text-sm" style="color: var(--muted);">--</div>
+            </div>
+            <div class="flat-card space-y-1">
+              <div style="color: var(--muted);">24h Change</div>
+              <div id="kpiDelta24h" class="text-2xl font-semibold" style="font-variant-numeric: tabular-nums;">Loading...</div>
+              <div class="text-sm" style="color: var(--muted);">Free space vs. 24h ago</div>
+            </div>
+            <div class="flat-card space-y-1">
+              <div style="color: var(--muted);">Alerts in Last 24h</div>
+              <div id="kpiAlerts24h" class="text-2xl font-semibold" style="font-variant-numeric: tabular-nums;">Loading...</div>
+              <div id="kpiEvents24h" class="text-sm" style="color: var(--muted);">--</div>
+            </div>
+          </div>
+
+          <!-- Row 2: Free Space Trend Chart -->
+          <div class="flat-card space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-semibold">C: Free Space Trend</h2>
+                <p class="text-sm" style="color: var(--muted);">Recorded at startup and scheduled snapshots</p>
+              </div>
+              <select id="overviewHistoryHours" class="flat-input">
+                <option value="24">Last 24 hours</option>
+                <option value="168" selected>Last 7 days</option>
+                <option value="720">Last 30 days</option>
+              </select>
+            </div>
+            <div id="overviewChartState" class="text-sm" style="color: var(--muted);">Loading chart...</div>
+            <div id="overviewChartWrap" class="relative h-64 w-full">
+              <canvas id="overviewTrendChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Row 3: Two Lists -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="flat-card space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold">Where your space goes</h2>
+                <span id="overviewGrowthNote" class="text-sm" style="color: var(--muted);">Top 5 folders</span>
+              </div>
+              <div id="overviewTopFolders" class="space-y-4">
+                <div style="color: var(--muted);">Loading folders...</div>
+              </div>
+            </div>
+
+            <div class="flat-card space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold">Recent Events</h2>
+                <button id="btnOverviewViewFiles" type="button" class="flat-btn" style="padding: 4px 10px;">All files</button>
+              </div>
+              <div id="overviewRecentEvents" class="space-y-3">
+                <div style="color: var(--muted);">Loading events...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: FILES -->
+        <section id="view-files" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold">Files</h1>
+            <div class="flex items-center gap-2">
+              <button id="btnExportEventsCsv" type="button" class="flat-btn">Export CSV</button>
+              <button id="btnExportEventsJson" type="button" class="flat-btn">Export JSON</button>
+            </div>
+          </div>
+
+          <div class="flat-card space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="inline-flex p-1 rounded-lg border" style="border-color: var(--border);">
+                <button id="tabFilesAll" type="button" class="seg-btn active">All Events</button>
+                <button id="tabFilesCleanup" type="button" class="seg-btn">Cleanup Review</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="filterSearch" type="text" placeholder="Search path (press /)" class="flat-input w-48" />
+                <input id="filterExt" type="text" placeholder="Ext (.exe)" class="flat-input w-24" />
+                <input id="filterFolder" type="text" placeholder="Folder..." class="flat-input w-32" />
+                <select id="filterSeverity" class="flat-input">
+                  <option value="">All severities</option>
+                  <option value="critical">Critical</option>
+                  <option value="info">Info</option>
+                </select>
+                <select id="filterType" class="flat-input">
+                  <option value="">All types</option>
+                  <option value="created">created</option>
+                  <option value="modified">modified</option>
+                  <option value="reconciled">reconciled</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="cleanupReviewNote" class="hidden text-sm p-3 rounded-lg border" style="border-color: var(--warn); color: var(--warn);">
+              Showing files tagged by extension (.tmp, .log, .dmp, .msi, .exe). Verify each path before deleting—installed binaries and system tools may appear here.
+            </div>
+            <div id="filesErrorBanner" class="hidden text-sm" style="color: var(--danger);"></div>
+
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="time">Time</th>
+                    <th>Severity</th>
+                    <th>Type</th>
+                    <th>Path</th>
+                    <th class="sortable num" data-sort="size">Size</th>
+                    <th class="num">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="filesTableBody">
+                  <tr><td colspan="6" style="color: var(--muted);">Loading file events...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SPACE -->
+        <section id="view-space" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold">Space</h1>
+            <button id="btnRunSnapshot" type="button" class="flat-btn-primary">Run Snapshot Now</button>
+          </div>
+          <div id="spaceActionError" class="hidden text-sm" style="color: var(--danger);"></div>
+
+          <div class="flat-card space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-base font-semibold">Growth Since Previous Snapshot</h2>
+              <span id="spaceGrowthMeta" class="text-sm" style="color: var(--muted);">Loading...</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Folder</th>
+                    <th class="num">Previous</th>
+                    <th class="num">Current</th>
+                    <th class="num">Delta</th>
+                  </tr>
+                </thead>
+                <tbody id="spaceGrowthBody">
+                  <tr><td colspan="4" style="color: var(--muted);">Loading growth comparison...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flat-card space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-base font-semibold">Folder Size Snapshot Tree</h2>
+              <span id="spaceSnapshotMeta" class="text-sm" style="color: var(--muted);">Loading...</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Depth</th>
+                    <th>Folder</th>
+                    <th class="num">Size</th>
+                  </tr>
+                </thead>
+                <tbody id="spaceTreeBody">
+                  <tr><td colspan="3" style="color: var(--muted);">Loading snapshot tree...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flat-card space-y-4">
+            <h2 class="text-base font-semibold">Free Space History</h2>
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Drive</th>
+                    <th class="num">Used</th>
+                    <th class="num">Free</th>
+                    <th class="num">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="spaceHistoryBody">
+                  <tr><td colspan="5" style="color: var(--muted);">Loading free space history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: ALERTS -->
+        <section id="view-alerts" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold">Alerts</h1>
+            <button id="btnAckAllAlerts" type="button" class="flat-btn">Acknowledge All</button>
+          </div>
+          <div id="alertsErrorBanner" class="hidden text-sm" style="color: var(--danger);"></div>
+
+          <!-- Critical File Alerts -->
+          <div class="flat-card space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-semibold">Critical File Alerts</h2>
+                <p style="color: var(--muted);">Triggered immediately when a file crosses the Critical threshold. Unread alerts remain badged until acknowledged.</p>
+              </div>
+              <label class="flex items-center gap-2 text-sm cursor-pointer">
+                <input id="chkUnreadOnly" type="checkbox" />
+                <span>Unread only</span>
+              </label>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Path</th>
+                    <th>Process</th>
+                    <th class="num">Size</th>
+                    <th class="num">C: Free</th>
+                    <th class="num">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="criticalAlertsBody">
+                  <tr><td colspan="6" style="color: var(--muted);">Loading critical alerts...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Folder Growth Alerts -->
+          <div class="flat-card space-y-4">
+            <h2 class="text-base font-semibold">Folder Growth Alerts</h2>
+            <p style="color: var(--muted);">Triggered when cumulative folder additions exceed threshold within the rolling window.</p>
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Folder</th>
+                    <th class="num">Files</th>
+                    <th class="num">Window</th>
+                    <th class="num">Bytes Added</th>
+                  </tr>
+                </thead>
+                <tbody id="alertsTableBody">
+                  <tr><td colspan="5" style="color: var(--muted);">Loading growth alerts...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: AWAY MODE -->
+        <section id="view-away" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold">Away Mode</h1>
+            <div class="flex items-center gap-2">
+              <button id="btnArmAway" type="button" class="flat-btn-primary">Arm</button>
+              <button id="btnOpenDisarm" type="button" class="flat-btn">Disarm (PIN)</button>
+            </div>
+          </div>
+          <div id="awayActionError" class="hidden text-sm" style="color: var(--danger);"></div>
+
+          <!-- Away Mode Status Card -->
+          <div class="flat-card space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div>
+                <div style="color: var(--muted);">State</div>
+                <div id="awayCardState" class="text-lg font-semibold mt-0.5">--</div>
+              </div>
+              <div>
+                <div style="color: var(--muted);">Armed Since / Elapsed</div>
+                <div id="awayCardElapsed" class="text-lg font-semibold mt-0.5" style="font-variant-numeric: tabular-nums;">--</div>
+                <div id="awayCardArmedAt" class="text-xs" style="color: var(--muted);">--</div>
+              </div>
+              <div>
+                <div style="color: var(--muted);">Trigger Source</div>
+                <div id="awayCardTrigger" class="text-sm font-medium mt-1">--</div>
+              </div>
+              <div>
+                <div style="color: var(--muted);">Configured Hotkey</div>
+                <div id="awayCardHotkey" class="text-sm mono font-medium mt-1">--</div>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t grid grid-cols-2 sm:grid-cols-4 gap-4" style="border-color: var(--border);">
+              <div>
+                <div style="color: var(--muted);">Windows</div>
+                <div id="awayCntWindows" class="text-lg font-semibold" style="font-variant-numeric: tabular-nums;">0</div>
+              </div>
+              <div>
+                <div style="color: var(--muted);">Processes</div>
+                <div id="awayCntProcesses" class="text-lg font-semibold" style="font-variant-numeric: tabular-nums;">0</div>
+              </div>
+              <div>
+                <div style="color: var(--muted);">USB Events</div>
+                <div id="awayCntVolumes" class="text-lg font-semibold" style="font-variant-numeric: tabular-nums;">0</div>
+              </div>
+              <div>
+                <div style="color: var(--muted);">File Changes</div>
+                <div id="awayCntFiles" class="text-lg font-semibold" style="font-variant-numeric: tabular-nums;">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Post-Disarm / Selected Session Report -->
+          <div id="sessionReportCard" class="hidden flat-card space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-semibold">Session Report</h2>
+                <p id="reportSubtitle" class="text-sm" style="color: var(--muted);">--</p>
+              </div>
+              <button id="btnCloseReport" type="button" class="flat-btn">Dismiss</button>
+            </div>
+            <div id="sessionReportBody" class="space-y-4"></div>
+          </div>
+
+          <!-- Live Paginated Timeline -->
+          <div class="flat-card space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-1.5" id="awayFilterChips">
+                <button type="button" class="seg-btn active" data-cat="lock_unlock">Lock/Unlock</button>
+                <button type="button" class="seg-btn active" data-cat="windows">Windows</button>
+                <button type="button" class="seg-btn active" data-cat="processes">Processes</button>
+                <button type="button" class="seg-btn active" data-cat="usb">USB</button>
+                <button type="button" class="seg-btn active" data-cat="files">Files</button>
+                <button type="button" class="seg-btn active" data-cat="system">System</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                  <input id="chkFlaggedOnly" type="checkbox" />
+                  <span>Flagged only</span>
+                </label>
+                <select id="awaySessionSelect" class="flat-input">
+                  <option value="">All sessions</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Category</th>
+                    <th>Flag</th>
+                    <th>Event</th>
+                    <th class="num">Detail</th>
+                  </tr>
+                </thead>
+                <tbody id="awayTimelineBody">
+                  <tr><td colspan="5" style="color: var(--muted);">Loading timeline...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <span id="awayPageInfo" class="text-sm" style="color: var(--muted);">--</span>
+              <div class="flex items-center gap-2">
+                <button id="btnAwayPrev" type="button" class="flat-btn" disabled>Previous</button>
+                <button id="btnAwayNext" type="button" class="flat-btn" disabled>Next</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Time by App + Session History -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="flat-card space-y-4">
+              <h2 class="text-base font-semibold">Time by App</h2>
+              <div class="overflow-x-auto">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Process</th>
+                      <th class="num">Windows</th>
+                      <th class="num">Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="awayAppUsageBody">
+                    <tr><td colspan="3" style="color: var(--muted);">Loading app usage...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="flat-card space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold">Session History</h2>
+                <div class="flex items-center gap-2">
+                  <button id="btnExportAwayCsv" type="button" class="flat-btn" style="padding: 4px 10px;">CSV</button>
+                  <button id="btnExportAwayJson" type="button" class="flat-btn" style="padding: 4px 10px;">JSON</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Session</th>
+                      <th>Trigger</th>
+                      <th class="num">Duration</th>
+                      <th class="num">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="awaySessionsBody">
+                    <tr><td colspan="4" style="color: var(--muted);">Loading sessions...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SETTINGS -->
+        <section id="view-settings" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold">Settings</h1>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnChangePin" type="button" class="flat-btn">Change PIN</button>
+              <button id="btnPruneNow" type="button" class="flat-btn">Prune Old Data</button>
+              <button id="btnStopDaemon" type="button" class="hidden flat-btn" style="color: var(--danger); border-color: var(--danger);">Stop Monitor</button>
+            </div>
+          </div>
+          <div id="settingsErrorBanner" class="hidden text-sm" style="color: var(--danger);"></div>
+
+          <form id="settingsForm" class="flat-card space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="setInfoThreshold" class="block mb-1" style="color: var(--muted);">Info Tier Threshold (MB)</label>
+                <input id="setInfoThreshold" type="number" step="0.1" min="0" class="flat-input w-full" />
+              </div>
+              <div>
+                <label for="setCriticalThreshold" class="block mb-1" style="color: var(--muted);">Critical Tier Threshold (MB)</label>
+                <input id="setCriticalThreshold" type="number" step="0.1" min="0.1" class="flat-input w-full" />
+              </div>
+              <div>
+                <label for="setCriticalCooldown" class="block mb-1" style="color: var(--muted);">Critical Cooldown (sec)</label>
+                <input id="setCriticalCooldown" type="number" min="5" max="86400" class="flat-input w-full" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="setMode" class="block mb-1" style="color: var(--muted);">Info Filter Mode</label>
+                <select id="setMode" class="flat-input w-full">
+                  <option value="gte">&gt;= Info Threshold (MB)</option>
+                  <option value="lt">&lt; Info Threshold (MB)</option>
+                  <option value="range">Custom Range (MB)</option>
+                </select>
+              </div>
+              <div id="wrapMin" class="hidden">
+                <label for="setMin" class="block mb-1" style="color: var(--muted);">Range Min (MB)</label>
+                <input id="setMin" type="number" step="0.1" min="0" class="flat-input w-full" />
+              </div>
+              <div id="wrapMax" class="hidden">
+                <label for="setMax" class="block mb-1" style="color: var(--muted);">Range Max (MB)</label>
+                <input id="setMax" type="number" step="0.1" min="0" class="flat-input w-full" />
+              </div>
+              <div>
+                <label for="setRateLimit" class="block mb-1" style="color: var(--muted);">Rate Limit (/min)</label>
+                <input id="setRateLimit" type="number" min="1" max="10000" class="flat-input w-full" />
+              </div>
+              <div>
+                <label for="setHotkey" class="block mb-1" style="color: var(--muted);">Away Hotkey</label>
+                <input id="setHotkey" type="text" class="flat-input w-full mono" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="setSnapMin" class="block mb-1" style="color: var(--muted);">Snapshot (min)</label>
+                <input id="setSnapMin" type="number" min="1" max="1440" class="flat-input w-full" />
+              </div>
+              <div>
+                <label for="setRecMin" class="block mb-1" style="color: var(--muted);">Reconcile (min)</label>
+                <input id="setRecMin" type="number" min="1" max="1440" class="flat-input w-full" />
+              </div>
+              <div>
+                <label for="setRetention" class="block mb-1" style="color: var(--muted);">Retention (days)</label>
+                <input id="setRetention" type="number" min="1" max="3650" class="flat-input w-full" />
+              </div>
+            </div>
+
+            <div class="p-3 rounded-lg border space-y-1" style="border-color: var(--border);">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="setFailedLogons" type="checkbox" />
+                <span>Monitor Failed Logon Attempts (Windows Security Event 4625, Admin only)</span>
+              </label>
+              <div id="failedLogonsHint" class="text-xs" style="color: var(--muted);">Off by default. Requires running elevated as Administrator.</div>
+            </div>
+
+            <div>
+              <label for="setExclusions" class="block mb-1" style="color: var(--muted);">Excluded Paths / Glob Patterns (one per line)</label>
+              <textarea id="setExclusions" rows="5" class="flat-input w-full mono"></textarea>
+              <p id="protectedExclusionsText" class="text-sm mt-1" style="color: var(--muted);">--</p>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="btnSaveSettings" type="submit" class="flat-btn-primary">Save Settings</button>
+            </div>
+          </form>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const THEME_KEY = 'win11_monitor_theme';
+    let currentTheme = 'light';
+    let trendChart = null;
+    let sseSource = null;
+    let authState = { pin_configured: true, authenticated: false, lockout_seconds: 0 };
+    let activeView = 'overview';
+    let filesFilterCleanup = false;
+    let filesSortCol = 'time';
+    let filesSortDir = 'desc';
+    let fileEventsCache = [];
+    let criticalAlertsCache = [];
+    let growthAlertsCache = [];
+    let awayTimelineCache = [];
+    let awayOffset = 0;
+    const awayPageSize = 25;
+    let awayTotal = 0;
+    let awayArmedAtIso = '';
+    let awayIsArmed = false;
+    let lastHeartbeatAtMs = 0;
+    let watcherIsAlive = false;
+    let lastDiskHistory = [];
+    let modalMode = null;
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function applyTheme(theme) {
+      currentTheme = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      document.getElementById('btnThemeToggle').textContent = currentTheme === 'dark' ? 'Theme: Dark' : 'Theme: Light';
+      document.getElementById('authThemeToggle').textContent = currentTheme === 'dark' ? 'Dark' : 'Light';
+      if (trendChart) {
+        renderTrendChart();
+      }
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') {
+        applyTheme(saved);
+      } else {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+    }
+
+    function toggleTheme() {
+      const next = currentTheme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    }
+
+    initTheme();
+    document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
+    document.getElementById('authThemeToggle').addEventListener('click', toggleTheme);
+
+    function fmtBytes(bytes) {
+      if (bytes === null || bytes === undefined) return '--';
+      const sign = bytes < 0 ? '-' : '';
+      const b = Math.abs(bytes);
+      if (b < 1024) return `${sign}${b} B`;
+      const units = ['KB', 'MB', 'GB', 'TB'];
+      let val = b / 1024;
+      let idx = 0;
+      while (val >= 1024 && idx < units.length - 1) {
+        val /= 1024;
+        idx++;
+      }
+      return `${sign}${val.toFixed(2)} ${units[idx]}`;
+    }
+
+    function fmtDuration(sec) {
+      const s = Math.max(0, Math.round(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      if (h > 0) return `${h}h ${m}m ${r}s`;
+      if (m > 0) return `${m}m ${r}s`;
+      return `${r}s`;
+    }
+
+    function fmtHMS(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${h}:${m}:${r}`;
+    }
+
+    function parseTs(ts) {
+      if (!ts) return null;
+      if (typeof ts === 'number') return new Date(ts * 1000);
+      const num = Number(ts);
+      if (!Number.isNaN(num) && /^\d+(\.\d+)?$/.test(String(ts))) return new Date(num * 1000);
+      const d = new Date(ts);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function fmtTime(ts) {
+      const d = parseTs(ts);
+      return d ? d.toLocaleString() : '--';
+    }
+
+    function middleEllipsis(str, maxLen = 54) {
+      const s = String(str ?? '');
+      if (s.length <= maxLen) return s;
+      const keep = maxLen - 3;
+      const head = Math.ceil(keep * 0.45);
+      const tail = Math.floor(keep * 0.55);
+      return s.slice(0, head) + '...' + s.slice(s.length - tail);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str ?? '';
+      return div.innerHTML;
+    }
+
+    function encodePathSafe(p) {
+      return encodeURIComponent(String(p || '')).replace(/'/g, '%27');
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.borderColor = isError ? 'var(--danger)' : 'var(--border)';
+      el.style.color = isError ? 'var(--danger)' : 'var(--text)';
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    async function withButtonLoading(btn, busyLabel, fn, restoreLabel = null) {
+      if (!btn) return fn();
+      if (btn.dataset.loading === '1') return;
+      const orig = restoreLabel || btn.dataset.baseLabel || btn.textContent;
+      btn.dataset.baseLabel = orig;
+      btn.dataset.loading = '1';
+      btn.disabled = true;
+      btn.textContent = busyLabel;
+      try {
+        return await fn();
+      } finally {
+        delete btn.dataset.loading;
+        if (!btn._lockTimer) {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+    }
+
+    function switchView(view) {
+      activeView = view;
+      document.querySelectorAll('#sidebarNav .nav-link').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-view') === view);
+      });
+      ['overview', 'files', 'space', 'alerts', 'away', 'settings'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+    }
+
+    document.querySelectorAll('#sidebarNav .nav-link').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.getAttribute('data-view')));
+    });
+    document.getElementById('btnOverviewViewFiles').addEventListener('click', () => switchView('files'));
+
+    // Keyboard shortcuts: "/" focuses search, "Esc" closes modals / expanded rows
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.getElementById('actionModal').classList.add('hidden');
+        document.getElementById('disarmModal').classList.add('hidden');
+        document.querySelectorAll('tr.detail-row').forEach(r => r.remove());
+        return;
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (!authState.authenticated) return;
+        e.preventDefault();
+        switchView('files');
+        document.getElementById('filterSearch').focus();
+      }
+    });
+
+    async function fetchJson(url, opts = {}) {
+      const { timeoutMs = 10000, ...fetchOpts } = opts;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      let res;
+      try {
+        res = await fetch(url, { ...fetchOpts, signal: controller.signal });
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Request timed out. Check that the Win11 Monitor daemon is running.');
+        }
+        throw new Error('Cannot reach local monitor server. Ensure the Win11 Monitor daemon is running.');
+      } finally {
+        clearTimeout(timer);
+      }
+      let data = null;
+      try { data = await res.json(); } catch {}
+      if (
+        res.status === 401 &&
+        !url.startsWith('/api/auth/') &&
+        url !== '/api/away/disarm' &&
+        url !== '/api/system/stop'
+      ) {
+        closeSse();
+        await checkAuthAndBoot();
+        throw new Error('Authentication required');
+      }
+      if (!res.ok) {
+        const err = new Error((data && data.detail) || `HTTP ${res.status}`);
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    // ---------------- Auth & Lockout ----------------
+    function clearLockoutCountdown(btnEl) {
+      const timer = btnEl ? btnEl._lockTimer : window._lockTimer;
+      if (timer) {
+        clearInterval(timer);
+      }
+      if (btnEl) {
+        btnEl._lockTimer = null;
+      } else {
+        window._lockTimer = null;
+      }
+    }
+
+    function startLockoutCountdown(seconds, targetEl, btnEl, baseLabel) {
+      clearLockoutCountdown(btnEl);
+      let rem = Math.max(0, Math.ceil(Number(seconds) || 0));
+      if (rem <= 0) return;
+      if (btnEl) {
+        btnEl.dataset.baseLabel = baseLabel;
+        btnEl.disabled = true;
+      }
+      const tick = () => {
+        if (rem <= 0) {
+          clearLockoutCountdown(btnEl);
+          targetEl.classList.add('hidden');
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = baseLabel;
+          }
+          return;
+        }
+        targetEl.textContent = `Too many failed attempts. Retry in ${rem}s.`;
+        targetEl.classList.remove('hidden');
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.textContent = `Locked (${rem}s)`;
+        }
+        rem -= 1;
+      };
+      tick();
+      const timerId = setInterval(tick, 1000);
+      if (btnEl) {
+        btnEl._lockTimer = timerId;
+      } else {
+        window._lockTimer = timerId;
+      }
+    }
+
+    function closeSse() {
+      if (sseSource) {
+        sseSource.close();
+        sseSource = null;
+      }
+    }
+
+    async function checkAuthAndBoot() {
+      const authScreen = document.getElementById('authScreen');
+      const appShell = document.getElementById('appShell');
+      const errEl = document.getElementById('authError');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      errEl.classList.add('hidden');
+
+      let status;
+      try {
+        status = await fetchJson('/api/auth/status');
+      } catch (err) {
+        closeSse();
+        appShell.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        document.getElementById('authTitle').textContent = 'Sign in to Win11 Monitor';
+        document.getElementById('authSubtitle').textContent = 'Unable to reach monitor service.';
+        submitBtn.dataset.baseLabel = 'Sign in';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign in';
+        errEl.textContent = err.message || 'Unable to verify authentication status.';
+        errEl.classList.remove('hidden');
+        return false;
+      }
+
+      authState = status;
+
+      if (!status.authenticated) {
+        closeSse();
+        appShell.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+
+        if (!status.pin_configured) {
+          document.getElementById('authTitle').textContent = 'First-Run PIN Setup';
+          document.getElementById('authSubtitle').textContent = 'Create a local PIN to protect the monitoring dashboard and Away Mode disarm.';
+          document.getElementById('authConfirmWrap').classList.remove('hidden');
+          clearLockoutCountdown(submitBtn);
+          submitBtn.dataset.baseLabel = 'Set PIN';
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Set PIN';
+        } else {
+          document.getElementById('authTitle').textContent = 'Sign in to Win11 Monitor';
+          document.getElementById('authSubtitle').textContent = 'Enter your PIN to access C: storage telemetry and Away Mode logs.';
+          document.getElementById('authConfirmWrap').classList.add('hidden');
+          submitBtn.dataset.baseLabel = 'Sign in';
+          if (status.lockout_seconds > 0) {
+            startLockoutCountdown(status.lockout_seconds, errEl, submitBtn, 'Sign in');
+          } else {
+            clearLockoutCountdown(submitBtn);
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign in';
+          }
+        }
+        return false;
+      }
+
+      clearLockoutCountdown(submitBtn);
+      authScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+      await loadInitialData();
+      connectSse();
+      return true;
+    }
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pinEl = document.getElementById('authPinInput');
+      const pin = pinEl.value;
+      const confirmPin = document.getElementById('authPinConfirm').value;
+      const errEl = document.getElementById('authError');
+      const btn = document.getElementById('authSubmitBtn');
+      if (btn.dataset.loading === '1' || btn._lockTimer) return;
+
+      const baseLabel = authState.pin_configured ? 'Sign in' : 'Set PIN';
+      btn.dataset.baseLabel = baseLabel;
+      errEl.classList.add('hidden');
+
+      try {
+        await withButtonLoading(btn, 'Verifying...', async () => {
+          if (!authState.pin_configured) {
+            if (pin !== confirmPin) {
+              throw new Error('PINs do not match.');
+            }
+            await fetchJson('/api/auth/setup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pin }),
+            });
+          } else {
+            await fetchJson('/api/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pin }),
+            });
+          }
+        }, baseLabel);
+        pinEl.value = '';
+        document.getElementById('authPinConfirm').value = '';
+        await checkAuthAndBoot();
+      } catch (err) {
+        if (err.status === 429) {
+          const retryAfter = (err.data && Number(err.data.retry_after_seconds)) || 2;
+          startLockoutCountdown(retryAfter, errEl, btn, baseLabel);
+        } else {
+          clearLockoutCountdown(btn);
+          btn.disabled = false;
+          btn.textContent = baseLabel;
+          errEl.textContent = err.message || 'Authentication failed.';
+          errEl.classList.remove('hidden');
+          pinEl.focus();
+          pinEl.select();
+        }
+      }
+    });
+
+    document.getElementById('btnSignOut').addEventListener('click', async () => {
+      closeSse();
+      await fetchJson('/api/auth/logout', { method: 'POST' });
+      await checkAuthAndBoot();
+    });
+
+    // ---------------- Modals ----------------
+    function openModal(mode) {
+      modalMode = mode;
+      document.getElementById('modalPin1').value = '';
+      document.getElementById('modalPin2').value = '';
+      document.getElementById('modalError').classList.add('hidden');
+      const submitBtn = document.getElementById('modalSubmit');
+      clearLockoutCountdown(submitBtn);
+      submitBtn.disabled = false;
+      if (mode === 'change_pin') {
+        document.getElementById('modalTitle').textContent = 'Change PIN';
+        document.getElementById('modalPin1Label').textContent = 'Current PIN';
+        document.getElementById('modalPin2Wrap').classList.remove('hidden');
+        submitBtn.dataset.baseLabel = 'Update PIN';
+        submitBtn.textContent = 'Update PIN';
+      } else {
+        document.getElementById('modalTitle').textContent = 'Stop Monitor Daemon';
+        document.getElementById('modalPin1Label').textContent = 'Enter PIN to stop daemon';
+        document.getElementById('modalPin2Wrap').classList.add('hidden');
+        submitBtn.dataset.baseLabel = 'Stop Monitor';
+        submitBtn.textContent = 'Stop Monitor';
+      }
+      document.getElementById('actionModal').classList.remove('hidden');
+      document.getElementById('modalPin1').focus();
+    }
+
+    document.getElementById('btnChangePin').addEventListener('click', () => openModal('change_pin'));
+    document.getElementById('btnStopDaemon').addEventListener('click', () => openModal('stop_daemon'));
+    document.getElementById('modalClose').addEventListener('click', () => document.getElementById('actionModal').classList.add('hidden'));
+    document.getElementById('modalCancel').addEventListener('click', () => document.getElementById('actionModal').classList.add('hidden'));
+
+    document.getElementById('modalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pin1 = document.getElementById('modalPin1').value;
+      const pin2 = document.getElementById('modalPin2').value;
+      const errEl = document.getElementById('modalError');
+      const btn = document.getElementById('modalSubmit');
+      if (btn.dataset.loading === '1' || btn._lockTimer) return;
+      const baseLabel = modalMode === 'change_pin' ? 'Update PIN' : 'Stop Monitor';
+      btn.dataset.baseLabel = baseLabel;
+      errEl.classList.add('hidden');
+
+      try {
+        await withButtonLoading(btn, 'Working...', async () => {
+          if (modalMode === 'change_pin') {
+            await fetchJson('/api/auth/change-pin', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ current_pin: pin1, new_pin: pin2 }),
+            });
+            document.getElementById('actionModal').classList.add('hidden');
+            showToast('PIN updated');
+          } else if (modalMode === 'stop_daemon') {
+            await fetchJson('/api/system/stop', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pin: pin1 }),
+            });
+            document.getElementById('actionModal').classList.add('hidden');
+            closeSse();
+            showToast('Monitor stopping');
+          }
+        }, baseLabel);
+      } catch (err) {
+        if (err.status === 429) {
+          const retryAfter = (err.data && Number(err.data.retry_after_seconds)) || 2;
+          startLockoutCountdown(retryAfter, errEl, btn, baseLabel);
+        } else {
+          clearLockoutCountdown(btn);
+          btn.disabled = false;
+          btn.textContent = baseLabel;
+          errEl.textContent = err.message || 'Verification failed.';
+          errEl.classList.remove('hidden');
+        }
+      }
+    });
+
+    // Disarm Modal (No page reload + lockout countdown)
+    document.getElementById('btnOpenDisarm').addEventListener('click', () => {
+      const btn = document.getElementById('disarmModalSubmit');
+      clearLockoutCountdown(btn);
+      btn.dataset.baseLabel = 'Disarm';
+      btn.disabled = false;
+      btn.textContent = 'Disarm';
+      document.getElementById('disarmModalPin').value = '';
+      document.getElementById('disarmModalError').classList.add('hidden');
+      document.getElementById('disarmModal').classList.remove('hidden');
+      document.getElementById('disarmModalPin').focus();
+    });
+    document.getElementById('disarmModalClose').addEventListener('click', () => document.getElementById('disarmModal').classList.add('hidden'));
+    document.getElementById('disarmModalCancel').addEventListener('click', () => document.getElementById('disarmModal').classList.add('hidden'));
+
+    document.getElementById('disarmModalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('disarmModalError');
+      const btn = document.getElementById('disarmModalSubmit');
+      const pinEl = document.getElementById('disarmModalPin');
+      if (btn.dataset.loading === '1' || btn._lockTimer) return;
+      const pin = pinEl.value;
+      btn.dataset.baseLabel = 'Disarm';
+      errEl.classList.add('hidden');
+
+      try {
+        const res = await withButtonLoading(btn, 'Verifying...', () =>
+          fetchJson('/api/away/disarm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pin }),
+          }),
+          'Disarm'
+        );
+        pinEl.value = '';
+        document.getElementById('disarmModal').classList.add('hidden');
+        if (res.away) applyAwayStatus(res.away);
+        if (res.report) renderSessionReport(res.report);
+        showToast('Away Mode disarmed');
+        await Promise.all([loadAwayTimeline(), loadAwayAppAndSessions()]);
+      } catch (err) {
+        if (err.status === 429) {
+          const retryAfter = (err.data && Number(err.data.retry_after_seconds)) || 2;
+          startLockoutCountdown(retryAfter, errEl, btn, 'Disarm');
+        } else {
+          clearLockoutCountdown(btn);
+          btn.disabled = false;
+          btn.textContent = 'Disarm';
+          errEl.textContent = err.message || 'Verification failed.';
+          errEl.classList.remove('hidden');
+          pinEl.focus();
+          pinEl.select();
+        }
+      }
+    });
+
+    // ---------------- SSE Stream & Heartbeat Watchdog ----------------
+    function updateSidebarAndBanner() {
+      const ageSec = lastHeartbeatAtMs ? Math.round((Date.now() - lastHeartbeatAtMs) / 1000) : null;
+      const stale = ageSec === null || ageSec > 20;
+      const statusLine = document.getElementById('sidebarStatusLine');
+      const monitoring = watcherIsAlive && !stale;
+      statusLine.textContent = monitoring ? 'Monitoring' : 'Stopped';
+      statusLine.style.color = monitoring ? 'var(--ok)' : 'var(--danger)';
+      document.getElementById('staleBanner').classList.toggle('hidden', !stale);
+    }
+
+    // Local-only 1s UI clock for elapsed Away timer & heartbeat staleness check (no network polling)
+    setInterval(() => {
+      if (!authState.authenticated) return;
+      updateSidebarAndBanner();
+      if (awayIsArmed && awayArmedAtIso) {
+        const d = parseTs(awayArmedAtIso);
+        if (d) {
+          document.getElementById('awayCardElapsed').textContent = fmtHMS((Date.now() - d.getTime()) / 1000);
+        }
+      }
+    }, 1000);
+
+    function applyHealthPayload(st) {
+      if (!st) return;
+      watcherIsAlive = Boolean(st.watcher_alive);
+      if (st.last_heartbeat && st.last_heartbeat.timestamp) {
+        const dt = parseTs(st.last_heartbeat.timestamp);
+        if (dt) lastHeartbeatAtMs = dt.getTime();
+      }
+      updateSidebarAndBanner();
+      document.getElementById('btnStopDaemon').classList.toggle('hidden', !st.can_stop);
+
+      if (st.latest_disk) {
+        const d = st.latest_disk;
+        const pct = d.total_bytes > 0 ? ((d.free_bytes / d.total_bytes) * 100).toFixed(1) : '0.0';
+        document.getElementById('kpiFreeSpace').textContent = `${fmtBytes(d.free_bytes)} (${pct}%)`;
+        document.getElementById('kpiDriveSub').textContent = `${fmtBytes(d.used_bytes)} used of ${fmtBytes(d.total_bytes)}`;
+      }
+      const delta = st.free_space_delta_24h || 0;
+      const deltaEl = document.getElementById('kpiDelta24h');
+      deltaEl.textContent = (delta > 0 ? '+' : '') + fmtBytes(delta);
+      deltaEl.style.color = delta < 0 ? 'var(--warn)' : 'var(--ok)';
+
+      document.getElementById('kpiAlerts24h').textContent = String(st.alerts_24h ?? 0);
+      document.getElementById('kpiEvents24h').textContent = `${st.events_24h ?? 0} file events in 24h`;
+      updateUnreadBadge(st.unread_critical_count ?? 0);
+    }
+
+    function updateUnreadBadge(count) {
+      const badge = document.getElementById('navAlertsBadge');
+      if (count > 0) {
+        badge.textContent = String(count);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function connectSse() {
+      closeSse();
+      const sseEl = document.getElementById('sseStatusText');
+      sseEl.textContent = 'Connecting live stream...';
+      sseSource = new EventSource('/api/stream');
+
+      sseSource.addEventListener('snapshot', (e) => {
+        sseEl.textContent = 'Live stream connected';
+        sseEl.style.color = 'var(--ok)';
+        const payload = JSON.parse(e.data);
+        if (payload.health) applyHealthPayload(payload.health);
+        if (payload.away) applyAwayStatus(payload.away);
+        if (payload.snapshot_id) {
+          loadTopGrowth().catch(() => {});
+          loadSnapshots().catch(() => {});
+        }
+      });
+
+      sseSource.addEventListener('heartbeat', (e) => {
+        sseEl.textContent = 'Live stream connected';
+        sseEl.style.color = 'var(--ok)';
+        const payload = JSON.parse(e.data);
+        lastHeartbeatAtMs = Date.now();
+        if (payload.health) applyHealthPayload(payload.health);
+        else updateSidebarAndBanner();
+      });
+
+      sseSource.addEventListener('file_event', (e) => {
+        const ev = JSON.parse(e.data);
+        const idx = fileEventsCache.findIndex(x => x.id === ev.id);
+        if (idx >= 0) fileEventsCache[idx] = ev;
+        else fileEventsCache.unshift(ev);
+        if (fileEventsCache.length > 200) fileEventsCache.length = 200;
+        renderOverviewRecent();
+        renderFilesTable();
+      });
+
+      sseSource.addEventListener('alert', (e) => {
+        const a = JSON.parse(e.data);
+        if (typeof a.unread_critical_count === 'number') {
+          updateUnreadBadge(a.unread_critical_count);
+        }
+        if (a.alert_kind === 'critical_file') {
+          const idx = criticalAlertsCache.findIndex(x => x.id === a.id);
+          if (idx >= 0) criticalAlertsCache[idx] = a;
+          else criticalAlertsCache.unshift(a);
+          renderCriticalAlertsTable();
+        } else if (a.alert_kind === 'folder_growth') {
+          growthAlertsCache.unshift(a);
+          renderGrowthAlertsTable();
+        }
+      });
+
+      sseSource.addEventListener('alert_ack', (e) => {
+        const data = JSON.parse(e.data);
+        updateUnreadBadge(data.unread_critical_count ?? 0);
+        if (data.id === 'all') {
+          criticalAlertsCache.forEach(a => { a.acknowledged = 1; });
+        } else {
+          const item = criticalAlertsCache.find(a => a.id === data.id);
+          if (item) item.acknowledged = 1;
+        }
+        renderCriticalAlertsTable();
+      });
+
+      sseSource.addEventListener('disk_usage', (e) => {
+        const d = JSON.parse(e.data);
+        lastDiskHistory.push(d);
+        renderTrendChart();
+        renderSpaceHistory();
+      });
+
+      sseSource.addEventListener('away_status', (e) => {
+        applyAwayStatus(JSON.parse(e.data));
+      });
+
+      sseSource.addEventListener('away_timeline', (e) => {
+        const item = JSON.parse(e.data);
+        const idx = awayTimelineCache.findIndex(x => x.uid === item.uid);
+        if (idx >= 0) awayTimelineCache[idx] = item;
+        else awayTimelineCache.unshift(item);
+        renderAwayTimelineRows();
+      });
+
+      sseSource.onerror = () => {
+        sseEl.textContent = 'Stream reconnecting...';
+        sseEl.style.color = 'var(--danger)';
+        watcherIsAlive = false;
+        updateSidebarAndBanner();
+      };
+    }
+
+    // ---------------- Initial Data Load ----------------
+    async function loadInitialData() {
+      await Promise.all([
+        loadSettings(),
+        loadDiskHistory(),
+        loadTopGrowth(),
+        loadSnapshots(),
+        loadEvents(),
+        loadAlerts(),
+        loadAwayTimeline(),
+        loadAwayAppAndSessions(),
+      ]);
+    }
+
+    // ---------------- Overview Chart & Lists ----------------
+    function renderTrendChart() {
+      const stateEl = document.getElementById('overviewChartState');
+      const wrapEl = document.getElementById('overviewChartWrap');
+      const canvas = document.getElementById('overviewTrendChart');
+      if (!window.Chart) return;
+
+      if (!lastDiskHistory.length) {
+        stateEl.textContent = 'No free space history recorded yet.';
+        stateEl.classList.remove('hidden');
+        wrapEl.classList.add('hidden');
+        if (trendChart) {
+          trendChart.destroy();
+          trendChart = null;
+        }
+        return;
+      }
+
+      stateEl.classList.add('hidden');
+      wrapEl.classList.remove('hidden');
+      const accent = getCssVar('--accent-fill') || '#3B82F6';
+      const border = getCssVar('--border') || '#D8DEE9';
+      const muted = getCssVar('--muted') || '#5B6577';
+      const text = getCssVar('--text') || '#1E2430';
+
+      const labels = lastDiskHistory.map(i => {
+        const d = parseTs(i.timestamp);
+        return d ? d.toLocaleTimeString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      });
+      const values = lastDiskHistory.map(i => +(i.free_bytes / (1024 ** 3)).toFixed(2));
+
+      if (trendChart) trendChart.destroy();
+
+      trendChart = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'C: Free Space (GB)',
+            data: values,
+            borderColor: accent,
+            backgroundColor: accent,
+            borderWidth: 2,
+            fill: false,
+            tension: 0.2,
+            pointRadius: 3,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: text } },
+            tooltip: {
+              backgroundColor: getCssVar('--card'),
+              titleColor: text,
+              bodyColor: text,
+              borderColor: border,
+              borderWidth: 1,
+            }
+          },
+          scales: {
+            x: { ticks: { color: muted, maxTicksLimit: 8 }, grid: { color: border } },
+            y: { ticks: { color: muted }, grid: { color: border } }
+          }
+        }
+      });
+    }
+
+    function renderSpaceHistory() {
+      const histBody = document.getElementById('spaceHistoryBody');
+      if (!lastDiskHistory.length) {
+        histBody.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">No free space history recorded yet.</td></tr>';
+        return;
+      }
+      histBody.innerHTML = [...lastDiskHistory].reverse().slice(0, 40).map(r => `
+        <tr>
+          <td style="color: var(--muted); white-space: nowrap;">${fmtTime(r.timestamp)}</td>
+          <td class="mono">${escapeHtml(r.drive)}</td>
+          <td class="num">${fmtBytes(r.used_bytes)}</td>
+          <td class="num">${fmtBytes(r.free_bytes)}</td>
+          <td class="num">${fmtBytes(r.total_bytes)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadDiskHistory() {
+      const hours = document.getElementById('overviewHistoryHours').value;
+      const data = await fetchJson(`/api/disk-history?hours=${hours}`);
+      lastDiskHistory = data.items || [];
+      renderTrendChart();
+      renderSpaceHistory();
+    }
+
+    async function loadTopGrowth() {
+      const data = await fetchJson('/api/top-growth?limit=25');
+      const items = data.items || [];
+      const top5 = items.slice(0, 5);
+
+      const ovEl = document.getElementById('overviewTopFolders');
+      const ovNote = document.getElementById('overviewGrowthNote');
+      if (!top5.length) {
+        ovNote.textContent = 'No snapshot yet';
+        ovEl.innerHTML = '<div style="color: var(--muted);">No folder snapshots available yet.</div>';
+      } else {
+        ovNote.textContent = data.has_baseline ? '24h growth' : 'Largest folders';
+        const maxVal = Math.max(1, ...top5.map(i => (data.has_baseline ? Math.max(0, i.delta_bytes) : i.current_bytes) || 0));
+        ovEl.innerHTML = top5.map(item => {
+          const metric = data.has_baseline ? Math.max(0, item.delta_bytes) : item.current_bytes;
+          const pct = Math.max(2, Math.min(100, Math.round((metric / maxVal) * 100)));
+          const sizeLabel = data.has_baseline
+            ? `${item.delta_bytes >= 0 ? '+' : ''}${fmtBytes(item.delta_bytes)}`
+            : fmtBytes(item.current_bytes);
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="mono truncate" title="${escapeHtml(item.folder_path)}">${escapeHtml(middleEllipsis(item.folder_path, 42))}</span>
+                <span class="num whitespace-nowrap font-medium">${sizeLabel}</span>
+              </div>
+              <div class="w-full h-1 rounded" style="background-color: var(--border);">
+                <div class="h-1 rounded" style="width: ${pct}%; background-color: var(--accent-fill);"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const growthMeta = document.getElementById('spaceGrowthMeta');
+      const growthBody = document.getElementById('spaceGrowthBody');
+      if (!items.length) {
+        growthMeta.textContent = 'No snapshot yet';
+        growthBody.innerHTML = '<tr><td colspan="4" style="color: var(--muted);">Run a snapshot to compare folder growth.</td></tr>';
+      } else {
+        growthMeta.textContent = data.has_baseline
+          ? `${fmtTime(data.baseline_timestamp)} to ${fmtTime(data.latest_timestamp)}`
+          : `Single snapshot (${fmtTime(data.latest_timestamp)})`;
+        growthBody.innerHTML = items.map(item => `
+          <tr>
+            <td class="mono" title="${escapeHtml(item.folder_path)}">${escapeHtml(middleEllipsis(item.folder_path, 58))}</td>
+            <td class="num">${fmtBytes(item.previous_bytes)}</td>
+            <td class="num">${fmtBytes(item.current_bytes)}</td>
+            <td class="num font-medium" style="color: ${item.delta_bytes > 0 ? 'var(--warn)' : 'var(--text)'};">
+              ${item.delta_bytes > 0 ? '+' : ''}${fmtBytes(item.delta_bytes)}
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    async function loadSnapshots() {
+      const data = await fetchJson('/api/snapshots/latest');
+      const meta = document.getElementById('spaceSnapshotMeta');
+      const body = document.getElementById('spaceTreeBody');
+      const rows = data.folders || [];
+      meta.textContent = data.timestamp ? `Captured ${fmtTime(data.timestamp)}` : 'No snapshot captured yet';
+
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="3" style="color: var(--muted);">No folder snapshot data yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(r => `
+        <tr>
+          <td style="color: var(--muted); white-space: nowrap;">${r.depth === 1 ? 'Root folder' : 'Subfolder'}</td>
+          <td class="mono" style="${r.depth === 2 ? 'padding-left: 20px;' : ''}" title="${escapeHtml(r.folder_path)}">${escapeHtml(middleEllipsis(r.folder_path, 62))}</td>
+          <td class="num font-medium">${fmtBytes(r.size_bytes)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ---------------- Files & Expandable Rows ----------------
+    function eventFilterQuery() {
+      const p = new URLSearchParams();
+      p.set('limit', '100');
+      const search = document.getElementById('filterSearch').value.trim();
+      const ext = document.getElementById('filterExt').value.trim();
+      const folder = document.getElementById('filterFolder').value.trim();
+      const sev = document.getElementById('filterSeverity').value;
+      const etype = document.getElementById('filterType').value;
+      const sortParam = filesSortCol === 'size'
+        ? (filesSortDir === 'asc' ? 'size_asc' : 'size_desc')
+        : (filesSortDir === 'asc' ? 'time_asc' : 'time_desc');
+
+      if (search) p.set('search', search);
+      if (ext) p.set('ext', ext);
+      if (folder) p.set('folder', folder);
+      if (filesFilterCleanup) p.set('tag', 'Review / Safe to Clean');
+      if (sev) p.set('severity', sev);
+      if (etype) p.set('event_type', etype);
+      p.set('sort', sortParam);
+      return p.toString();
+    }
+
+    function renderOverviewRecent() {
+      const ovRecentEl = document.getElementById('overviewRecentEvents');
+      const recent5 = fileEventsCache.slice(0, 5);
+      if (!recent5.length) {
+        ovRecentEl.innerHTML = '<div style="color: var(--muted);">No file events recorded yet.</div>';
+        return;
+      }
+      ovRecentEl.innerHTML = recent5.map(ev => `
+        <div class="flex items-center justify-between gap-3 py-1.5 border-b last:border-b-0" style="border-color: var(--border);">
+          <div class="min-w-0">
+            <div class="mono text-sm truncate" title="${escapeHtml(ev.path)}">${escapeHtml(middleEllipsis(ev.path, 42))}</div>
+            <div class="text-xs" style="color: var(--muted);">${fmtTime(ev.timestamp)} · ${escapeHtml(ev.severity || 'info')} · ${escapeHtml(ev.event_type)}</div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="num text-sm font-medium">${fmtBytes(ev.size_bytes)}</span>
+            <button type="button" onclick="openFolderByPath('${encodePathSafe(ev.path)}', this)" class="flat-btn" style="padding: 4px 10px; font-size: 13px;">Open Folder</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderFilesTable() {
+      const tbody = document.getElementById('filesTableBody');
+      if (!fileEventsCache.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">No file events match the current filters.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = fileEventsCache.map((ev, idx) => `
+        <tr class="expandable" onclick="toggleRowDetail(this, ${idx}, 'file')">
+          <td style="color: var(--muted); white-space: nowrap;">${fmtTime(ev.timestamp)}</td>
+          <td style="color: ${ev.severity === 'critical' ? 'var(--danger)' : 'var(--muted)'}; font-weight: ${ev.severity === 'critical' ? '600' : '400'};">${escapeHtml(ev.severity || 'info')}</td>
+          <td>${escapeHtml(ev.event_type)}</td>
+          <td class="mono" title="${escapeHtml(ev.path)}">${escapeHtml(middleEllipsis(ev.path, 50))}</td>
+          <td class="num font-medium whitespace-nowrap">${fmtBytes(ev.size_bytes)}</td>
+          <td class="num whitespace-nowrap" onclick="event.stopPropagation()">
+            <button type="button" onclick="openFolderByPath('${encodePathSafe(ev.path)}', this)" class="flat-btn" style="padding: 4px 10px; font-size: 13px;">Open Folder</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.toggleRowDetail = (tr, idx, kind) => {
+      const next = tr.nextElementSibling;
+      if (next && next.classList.contains('detail-row')) {
+        next.remove();
+        return;
+      }
+      const cols = tr.children.length;
+      const detailTr = document.createElement('tr');
+      detailTr.className = 'detail-row';
+      let html = '';
+      if (kind === 'file') {
+        const ev = fileEventsCache[idx];
+        html = `
+          <div class="space-y-1 text-sm">
+            <div><span style="color: var(--muted);">Full Path:</span> <span class="mono">${escapeHtml(ev.path)}</span></div>
+            <div><span style="color: var(--muted);">Parent Folder:</span> <span class="mono">${escapeHtml(ev.parent_folder)}</span></div>
+            <div><span style="color: var(--muted);">Severity:</span> ${escapeHtml(ev.severity || 'info')} · <span style="color: var(--muted);">Tag:</span> ${escapeHtml(ev.tag || 'None')} · <span style="color: var(--muted);">Process:</span> ${escapeHtml(ev.process_name || 'Unknown')}</div>
+          </div>`;
+      } else if (kind === 'critical') {
+        const a = criticalAlertsCache[idx];
+        html = `
+          <div class="space-y-1 text-sm">
+            <div><span style="color: var(--muted);">Full Path:</span> <span class="mono">${escapeHtml(a.path)}</span></div>
+            <div><span style="color: var(--muted);">Message:</span> ${escapeHtml(a.message || '--')} · <span style="color: var(--muted);">Settled:</span> ${a.settled ? 'Yes' : 'Still writing'} · <span style="color: var(--muted);">Time:</span> ${fmtTime(a.timestamp)}</div>
+          </div>`;
+      } else if (kind === 'away') {
+        const it = awayTimelineCache[idx];
+        html = `
+          <div class="space-y-1 text-sm">
+            <div><span style="color: var(--muted);">Session:</span> <span class="mono">${escapeHtml(it.session_id)}</span> · <span style="color: var(--muted);">Type:</span> ${escapeHtml(it.event_type)}</div>
+            <div><span style="color: var(--muted);">Full Detail:</span> <span class="mono">${escapeHtml(it.title || it.detail)}</span></div>
+          </div>`;
+      }
+      detailTr.innerHTML = `<td colspan="${cols}">${html}</td>`;
+      tr.parentNode.insertBefore(detailTr, tr.nextSibling);
+    };
+
+    async function loadEvents() {
+      const errBanner = document.getElementById('filesErrorBanner');
+      errBanner.classList.add('hidden');
+      try {
+        const res = await fetchJson(`/api/events?${eventFilterQuery()}`);
+        fileEventsCache = res.events || [];
+        renderOverviewRecent();
+        renderFilesTable();
+      } catch (err) {
+        errBanner.textContent = err.message;
+        errBanner.classList.remove('hidden');
+      }
+    }
+
+    // ---------------- Alerts (Critical + Growth + Acknowledge) ----------------
+    function renderCriticalAlertsTable() {
+      const body = document.getElementById('criticalAlertsBody');
+      const unreadOnly = document.getElementById('chkUnreadOnly').checked;
+      const rows = unreadOnly ? criticalAlertsCache.filter(a => !a.acknowledged) : criticalAlertsCache;
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">No critical alerts recorded.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map((a, idx) => `
+        <tr class="expandable" onclick="toggleRowDetail(this, ${criticalAlertsCache.indexOf(a)}, 'critical')">
+          <td style="color: ${a.acknowledged ? 'var(--muted)' : 'var(--danger)'}; font-weight: ${a.acknowledged ? '400' : '600'}; white-space: nowrap;">
+            ${a.acknowledged ? 'Acknowledged' : (a.settled ? 'Unread' : 'Writing · Unread')}
+          </td>
+          <td class="mono" title="${escapeHtml(a.path)}">${escapeHtml(middleEllipsis(a.path, 44))}</td>
+          <td class="mono">${escapeHtml(a.process_name || 'Unknown')}</td>
+          <td class="num font-medium whitespace-nowrap">${fmtBytes(a.size_bytes)}</td>
+          <td class="num whitespace-nowrap" style="color: var(--muted);">${fmtBytes(a.free_bytes)}</td>
+          <td class="num whitespace-nowrap" onclick="event.stopPropagation()">
+            <button type="button" onclick="openFolderByPath('${encodePathSafe(a.path)}', this)" class="flat-btn" style="padding: 4px 8px; font-size: 13px;">Open</button>
+            ${a.acknowledged ? '' : `<button type="button" onclick="ackAlert(${a.id}, this)" class="flat-btn-primary" style="padding: 4px 8px; font-size: 13px;">Acknowledge</button>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderGrowthAlertsTable() {
+      const body = document.getElementById('alertsTableBody');
+      if (!growthAlertsCache.length) {
+        body.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">No folder growth alerts recorded yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = growthAlertsCache.map(a => `
+        <tr>
+          <td style="color: var(--muted); white-space: nowrap;">${fmtTime(a.timestamp)}</td>
+          <td class="mono" title="${escapeHtml(a.folder_path)}">${escapeHtml(middleEllipsis(a.folder_path, 56))}</td>
+          <td class="num">${a.file_count}</td>
+          <td class="num">${a.window_seconds}s</td>
+          <td class="num font-medium" style="color: var(--warn);">${fmtBytes(a.bytes_added)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadAlerts() {
+      const errEl = document.getElementById('alertsErrorBanner');
+      errEl.classList.add('hidden');
+      try {
+        const data = await fetchJson('/api/alerts?limit=80');
+        criticalAlertsCache = data.critical_alerts || [];
+        growthAlertsCache = data.alerts || [];
+        updateUnreadBadge(data.unread_critical_count ?? 0);
+        renderCriticalAlertsTable();
+        renderGrowthAlertsTable();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    window.ackAlert = async (alertId, btn) => {
+      try {
+        const res = await withButtonLoading(btn, 'Saving...', () =>
+          fetchJson(`/api/alerts/${alertId}/ack`, { method: 'POST' })
+        );
+        updateUnreadBadge(res.unread_critical_count ?? 0);
+        const item = criticalAlertsCache.find(x => x.id === alertId);
+        if (item) item.acknowledged = 1;
+        renderCriticalAlertsTable();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    document.getElementById('btnAckAllAlerts').addEventListener('click', async (e) => {
+      try {
+        await withButtonLoading(e.currentTarget, 'Saving...', () =>
+          fetchJson('/api/alerts/ack-all', { method: 'POST' })
+        );
+        criticalAlertsCache.forEach(x => { x.acknowledged = 1; });
+        updateUnreadBadge(0);
+        renderCriticalAlertsTable();
+        showToast('All critical alerts acknowledged');
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+    document.getElementById('chkUnreadOnly').addEventListener('change', renderCriticalAlertsTable);
+
+    // ---------------- Away Mode: Status, Timeline, Session Report ----------------
+    function applyAwayStatus(st) {
+      if (!st) return;
+      awayIsArmed = Boolean(st.armed);
+      awayArmedAtIso = st.armed_at || '';
+      const stateEl = document.getElementById('awayCardState');
+      const navStateEl = document.getElementById('navAwayState');
+      stateEl.textContent = awayIsArmed ? 'ARMED' : 'DISARMED';
+      stateEl.style.color = awayIsArmed ? 'var(--warn)' : 'var(--ok)';
+      navStateEl.textContent = awayIsArmed ? 'ARMED' : '';
+      navStateEl.style.color = awayIsArmed ? 'var(--warn)' : 'var(--muted)';
+
+      document.getElementById('awayCardArmedAt').textContent = awayArmedAtIso ? fmtTime(awayArmedAtIso) : 'Not armed';
+      if (awayIsArmed && awayArmedAtIso) {
+        const d = parseTs(awayArmedAtIso);
+        document.getElementById('awayCardElapsed').textContent = d ? fmtHMS((Date.now() - d.getTime()) / 1000) : '--';
+      } else {
+        document.getElementById('awayCardElapsed').textContent = '--';
+      }
+
+      document.getElementById('awayCardTrigger').textContent = st.trigger_source || '--';
+      document.getElementById('awayCardHotkey').textContent = st.hotkey || 'Not set';
+
+      const cnt = st.counters || {};
+      document.getElementById('awayCntWindows').textContent = String(cnt.windows ?? 0);
+      document.getElementById('awayCntProcesses').textContent = String(cnt.processes ?? 0);
+      document.getElementById('awayCntVolumes').textContent = String(cnt.volumes ?? 0);
+      document.getElementById('awayCntFiles').textContent = String(cnt.files ?? 0);
+    }
+
+    function selectedAwayCategories() {
+      const cats = [];
+      document.querySelectorAll('#awayFilterChips .seg-btn.active').forEach(b => {
+        cats.push(b.getAttribute('data-cat'));
+      });
+      return cats;
+    }
+
+    function renderAwayTimelineRows() {
+      const body = document.getElementById('awayTimelineBody');
+      const activeCats = new Set(selectedAwayCategories());
+      const flaggedOnly = document.getElementById('chkFlaggedOnly').checked;
+      const rows = awayTimelineCache.filter(it => activeCats.has(it.category) && (!flaggedOnly || it.flagged));
+
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">No timeline entries match the current filters.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = rows.map((it) => {
+        const origIdx = awayTimelineCache.indexOf(it);
+        return `
+          <tr class="expandable" onclick="toggleRowDetail(this, ${origIdx}, 'away')">
+            <td style="color: var(--muted); white-space: nowrap;">${fmtTime(it.timestamp)}</td>
+            <td style="white-space: nowrap;">${escapeHtml(it.category)}</td>
+            <td style="white-space: nowrap;">
+              ${it.flagged ? `<span class="tag-label" style="border-color: var(--warn); color: var(--warn);">${escapeHtml(it.flag_reason || 'Flagged')}</span>` : '<span style="color: var(--muted);">--</span>'}
+            </td>
+            <td class="mono" title="${escapeHtml(it.title)}">${escapeHtml(middleEllipsis(it.title, 48))}</td>
+            <td class="num" style="color: var(--muted);" title="${escapeHtml(it.meta || '')}">${escapeHtml(middleEllipsis(it.meta || '', 26))}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadAwayTimeline() {
+      const cats = selectedAwayCategories();
+      const body = document.getElementById('awayTimelineBody');
+      if (!cats.length) {
+        awayTimelineCache = [];
+        renderAwayTimelineRows();
+        return;
+      }
+      const sid = encodeURIComponent(document.getElementById('awaySessionSelect').value);
+      const flagged = document.getElementById('chkFlaggedOnly').checked ? 'true' : 'false';
+      const url = `/api/away/timeline?session_id=${sid}&categories=${encodeURIComponent(cats.join(','))}&flagged_only=${flagged}&limit=${awayPageSize}&offset=${awayOffset}`;
+      const data = await fetchJson(url);
+      awayTimelineCache = data.items || [];
+      awayTotal = data.total || 0;
+      renderAwayTimelineRows();
+
+      const start = awayTotal ? awayOffset + 1 : 0;
+      const end = Math.min(awayOffset + awayTimelineCache.length, awayTotal);
+      document.getElementById('awayPageInfo').textContent = `Showing ${start}–${end} of ${awayTotal}`;
+      document.getElementById('btnAwayPrev').disabled = awayOffset <= 0;
+      document.getElementById('btnAwayNext').disabled = !data.has_more;
+    }
+
+    async function loadAwayAppAndSessions() {
+      const sid = encodeURIComponent(document.getElementById('awaySessionSelect').value);
+      const data = await fetchJson(`/api/away/activity?session_id=${sid}`);
+
+      const sel = document.getElementById('awaySessionSelect');
+      const cur = sel.value;
+      const sessions = data.sessions || [];
+      sel.innerHTML = '<option value="">All sessions</option>' + sessions.map(s =>
+        `<option value="${escapeHtml(s.session_id)}">${escapeHtml(s.session_id)} (${s.event_count})</option>`
+      ).join('');
+      if (cur && sessions.some(s => s.session_id === cur)) sel.value = cur;
+
+      const appBody = document.getElementById('awayAppUsageBody');
+      const usage = data.app_usage || [];
+      if (!usage.length) {
+        appBody.innerHTML = '<tr><td colspan="3" style="color: var(--muted);">No app usage recorded yet.</td></tr>';
+      } else {
+        appBody.innerHTML = usage.map(r => `
+          <tr>
+            <td class="mono">${escapeHtml(r.process_name)}</td>
+            <td class="num">${r.window_count}</td>
+            <td class="num font-medium">${fmtDuration(r.total_seconds)}</td>
+          </tr>
+        `).join('');
+      }
+
+      const sessBody = document.getElementById('awaySessionsBody');
+      if (!sessions.length) {
+        sessBody.innerHTML = '<tr><td colspan="4" style="color: var(--muted);">No Away Mode sessions recorded yet.</td></tr>';
+      } else {
+        sessBody.innerHTML = sessions.map(s => `
+          <tr>
+            <td class="mono" title="${escapeHtml(s.session_id)}">${escapeHtml(middleEllipsis(s.session_id, 22))}</td>
+            <td>${escapeHtml(s.trigger_source || '--')}</td>
+            <td class="num">${fmtDuration(s.duration_seconds)}</td>
+            <td class="num whitespace-nowrap">
+              <button type="button" onclick="openSessionReport('${escapeHtml(s.session_id)}', this)" class="flat-btn" style="padding: 4px 8px; font-size: 13px;">Report</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function renderSessionReport(rep) {
+      if (!rep) return;
+      document.getElementById('sessionReportCard').classList.remove('hidden');
+      document.getElementById('reportSubtitle').textContent =
+        `Session ${rep.session_id} · Duration ${fmtDuration(rep.duration_seconds)} · Trigger: ${rep.trigger_source || '--'}`;
+
+      const topAppsHtml = (rep.top_apps || []).length
+        ? rep.top_apps.slice(0, 5).map(a => `<div class="flex justify-between"><span class="mono">${escapeHtml(a.process_name)}</span><span class="num">${fmtDuration(a.total_seconds)}</span></div>`).join('')
+        : '<div style="color: var(--muted);">None</div>';
+
+      const lockHtml = (rep.lock_unlock_times || []).length
+        ? rep.lock_unlock_times.map(l => `<div>${escapeHtml(l.event_type)} — ${fmtTime(l.timestamp)}</div>`).join('')
+        : '<div style="color: var(--muted);">None</div>';
+
+      const usbHtml = (rep.usb_events || []).length
+        ? rep.usb_events.map(u => `<div>${escapeHtml(u.event_type)}: <span class="mono">${escapeHtml(u.drive_name)}</span> (${fmtTime(u.timestamp)})</div>`).join('')
+        : '<div style="color: var(--muted);">None</div>';
+
+      const folderHtml = (rep.file_changes_by_folder || []).length
+        ? rep.file_changes_by_folder.map(f => `<div class="flex justify-between gap-2"><span class="mono truncate" title="${escapeHtml(f.folder)}">${escapeHtml(middleEllipsis(f.folder, 36))}</span><span class="num">${f.count}</span></div>`).join('')
+        : '<div style="color: var(--muted);">None</div>';
+
+      const gapsHtml = (rep.shutdown_boot_gaps || []).length
+        ? rep.shutdown_boot_gaps.map(g => `<div>${escapeHtml(g.event_type)}: ${escapeHtml(g.detail)} (${fmtTime(g.timestamp)})</div>`).join('')
+        : '<div style="color: var(--muted);">None</div>';
+
+      const flaggedHtml = (rep.flagged_items || []).length
+        ? rep.flagged_items.map(f => `<div><span class="tag-label" style="border-color: var(--warn); color: var(--warn);">${escapeHtml(f.flag_reason)}</span> <span class="mono">${escapeHtml(middleEllipsis(f.title, 48))}</span></div>`).join('')
+        : '<div style="color: var(--muted);">No flagged items</div>';
+
+      document.getElementById('sessionReportBody').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-3 rounded-lg border space-y-1" style="border-color: var(--border);">
+            <div class="font-semibold mb-1">Top Apps by Time</div>
+            ${topAppsHtml}
+          </div>
+          <div class="p-3 rounded-lg border space-y-1" style="border-color: var(--border);">
+            <div class="font-semibold mb-1">Lock / Unlock Times</div>
+            ${lockHtml}
+          </div>
+          <div class="p-3 rounded-lg border space-y-1" style="border-color: var(--border);">
+            <div class="font-semibold mb-1">File Changes by Folder</div>
+            ${folderHtml}
+          </div>
+          <div class="p-3 rounded-lg border space-y-1" style="border-color: var(--border);">
+            <div class="font-semibold mb-1">USB Events &amp; Shutdown/Boot Gaps</div>
+            ${usbHtml}
+            ${gapsHtml}
+          </div>
+        </div>
+        <div class="p-3 rounded-lg border space-y-1.5 text-sm" style="border-color: var(--border);">
+          <div class="font-semibold">Flagged Items (${(rep.flagged_items || []).length})</div>
+          ${flaggedHtml}
+        </div>`;
+    }
+
+    window.openSessionReport = async (sid, btn) => {
+      try {
+        const rep = await withButtonLoading(btn, 'Loading...', () =>
+          fetchJson(`/api/away/report?session_id=${encodeURIComponent(sid)}`)
+        );
+        renderSessionReport(rep);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    document.getElementById('btnCloseReport').addEventListener('click', () => {
+      document.getElementById('sessionReportCard').classList.add('hidden');
+    });
+
+    // ---------------- Settings & Actions ----------------
+    function syncSizeModeInputs() {
+      const mode = document.getElementById('setMode').value;
+      document.getElementById('wrapMin').classList.toggle('hidden', mode !== 'range');
+      document.getElementById('wrapMax').classList.toggle('hidden', mode !== 'range');
+    }
+
+    async function loadSettings() {
+      const data = await fetchJson('/api/settings');
+      const s = data.settings;
+      const isAdmin = Boolean(data.is_admin);
+      document.getElementById('setInfoThreshold').value = s.info_threshold_mb ?? s.threshold_mb ?? 10;
+      document.getElementById('setCriticalThreshold').value = s.critical_threshold_mb ?? 100;
+      document.getElementById('setCriticalCooldown').value = s.critical_alert_cooldown_sec ?? 300;
+      document.getElementById('setMode').value = s.threshold_mode || 'gte';
+      document.getElementById('setMin').value = s.range_min_mb ?? 1;
+      document.getElementById('setMax').value = s.range_max_mb ?? 50;
+      document.getElementById('setRateLimit').value = s.rate_limit_per_min ?? 120;
+      document.getElementById('setSnapMin').value = s.snapshot_interval_min ?? 30;
+      document.getElementById('setRecMin').value = s.reconcile_interval_min ?? 15;
+      document.getElementById('setRetention').value = s.retention_days ?? 30;
+      document.getElementById('setHotkey').value = s.away_hotkey || '';
+      document.getElementById('setExclusions').value = (s.exclusions || []).join('\n');
+      document.getElementById('protectedExclusionsText').textContent =
+        `Always excluded: ${(data.protected_exclusions || []).join(', ')}`;
+
+      const flChk = document.getElementById('setFailedLogons');
+      flChk.checked = Boolean(s.monitor_failed_logons);
+      flChk.disabled = !isAdmin;
+      document.getElementById('failedLogonsHint').textContent = isAdmin
+        ? 'Admin privileges detected. Optional Security event 4625 monitoring can be enabled.'
+        : 'Off by default. Requires running elevated as Administrator.';
+
+      syncSizeModeInputs();
+    }
+
+    window.openFolderByPath = async (encodedPath, btn) => {
+      try {
+        const res = await withButtonLoading(btn, 'Opening...', () =>
+          fetchJson('/api/open-folder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: decodeURIComponent(encodedPath) }),
+          })
+        );
+        showToast(`Opened ${res.folder}`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    document.getElementById('tabFilesAll').addEventListener('click', () => {
+      filesFilterCleanup = false;
+      document.getElementById('tabFilesAll').classList.add('active');
+      document.getElementById('tabFilesCleanup').classList.remove('active');
+      document.getElementById('cleanupReviewNote').classList.add('hidden');
+      loadEvents();
+    });
+
+    document.getElementById('tabFilesCleanup').addEventListener('click', () => {
+      filesFilterCleanup = true;
+      document.getElementById('tabFilesCleanup').classList.add('active');
+      document.getElementById('tabFilesAll').classList.remove('active');
+      document.getElementById('cleanupReviewNote').classList.remove('hidden');
+      loadEvents();
+    });
+
+    document.querySelectorAll('#view-files th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.getAttribute('data-sort');
+        if (filesSortCol === col) filesSortDir = filesSortDir === 'desc' ? 'asc' : 'desc';
+        else { filesSortCol = col; filesSortDir = 'desc'; }
+        loadEvents();
+      });
+    });
+
+    document.getElementById('setMode').addEventListener('change', syncSizeModeInputs);
+    document.getElementById('overviewHistoryHours').addEventListener('change', loadDiskHistory);
+    document.getElementById('filterSearch').addEventListener('input', loadEvents);
+    document.getElementById('filterExt').addEventListener('input', loadEvents);
+    document.getElementById('filterFolder').addEventListener('input', loadEvents);
+    document.getElementById('filterSeverity').addEventListener('change', loadEvents);
+    document.getElementById('filterType').addEventListener('change', loadEvents);
+
+    document.querySelectorAll('#awayFilterChips .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.classList.toggle('active');
+        awayOffset = 0;
+        loadAwayTimeline();
+      });
+    });
+    document.getElementById('chkFlaggedOnly').addEventListener('change', () => {
+      awayOffset = 0;
+      loadAwayTimeline();
+    });
+    document.getElementById('awaySessionSelect').addEventListener('change', () => {
+      awayOffset = 0;
+      loadAwayTimeline();
+      loadAwayAppAndSessions();
+    });
+    document.getElementById('btnAwayPrev').addEventListener('click', () => {
+      awayOffset = Math.max(0, awayOffset - awayPageSize);
+      loadAwayTimeline();
+    });
+    document.getElementById('btnAwayNext').addEventListener('click', () => {
+      awayOffset += awayPageSize;
+      loadAwayTimeline();
+    });
+
+    document.getElementById('btnArmAway').addEventListener('click', async (e) => {
+      const errEl = document.getElementById('awayActionError');
+      errEl.classList.add('hidden');
+      try {
+        const st = await withButtonLoading(e.currentTarget, 'Arming...', () =>
+          fetchJson('/api/away/arm', { method: 'POST' })
+        );
+        applyAwayStatus(st);
+        showToast('Away Mode armed');
+        await Promise.all([loadAwayTimeline(), loadAwayAppAndSessions()]);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btnExportEventsCsv').addEventListener('click', () => {
+      window.location.href = `/api/export/events?format=csv&${eventFilterQuery()}`;
+    });
+    document.getElementById('btnExportEventsJson').addEventListener('click', () => {
+      window.location.href = `/api/export/events?format=json&${eventFilterQuery()}`;
+    });
+    document.getElementById('btnExportAwayJson').addEventListener('click', () => {
+      const sid = encodeURIComponent(document.getElementById('awaySessionSelect').value);
+      window.location.href = `/api/export/away?format=json&session_id=${sid}`;
+    });
+    document.getElementById('btnExportAwayCsv').addEventListener('click', () => {
+      const sid = encodeURIComponent(document.getElementById('awaySessionSelect').value);
+      window.location.href = `/api/export/away?format=csv&session_id=${sid}`;
+    });
+
+    document.getElementById('btnRunSnapshot').addEventListener('click', async (e) => {
+      const errEl = document.getElementById('spaceActionError');
+      errEl.classList.add('hidden');
+      try {
+        await withButtonLoading(e.currentTarget, 'Starting...', () =>
+          fetchJson('/api/snapshot/run', { method: 'POST' })
+        );
+        showToast('Snapshot started');
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btnPruneNow').addEventListener('click', async (e) => {
+      const errEl = document.getElementById('settingsErrorBanner');
+      errEl.classList.add('hidden');
+      try {
+        await withButtonLoading(e.currentTarget, 'Pruning...', () =>
+          fetchJson('/api/prune/run', { method: 'POST' })
+        );
+        showToast('Old records pruned');
+        await loadInitialData();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('settingsErrorBanner');
+      const btn = document.getElementById('btnSaveSettings');
+      errEl.classList.add('hidden');
+      try {
+        const payload = {
+          info_threshold_mb: parseFloat(document.getElementById('setInfoThreshold').value),
+          critical_threshold_mb: parseFloat(document.getElementById('setCriticalThreshold').value),
+          critical_alert_cooldown_sec: parseInt(document.getElementById('setCriticalCooldown').value, 10),
+          threshold_mode: document.getElementById('setMode').value,
+          range_min_mb: parseFloat(document.getElementById('setMin').value),
+          range_max_mb: parseFloat(document.getElementById('setMax').value),
+          rate_limit_per_min: parseInt(document.getElementById('setRateLimit').value, 10),
+          snapshot_interval_min: parseInt(document.getElementById('setSnapMin').value, 10),
+          reconcile_interval_min: parseInt(document.getElementById('setRecMin').value, 10),
+          retention_days: parseInt(document.getElementById('setRetention').value, 10),
+          away_hotkey: document.getElementById('setHotkey').value.trim(),
+          exclusions: document.getElementById('setExclusions').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
+        };
+        const flChk = document.getElementById('setFailedLogons');
+        if (!flChk.disabled) {
+          payload.monitor_failed_logons = flChk.checked;
+        }
+        await withButtonLoading(btn, 'Saving...', () =>
+          fetchJson('/api/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+        );
+        showToast('Settings saved');
+        document.getElementById('awayCardHotkey').textContent = payload.away_hotkey || 'Not set';
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    checkAuthAndBoot();
+  </script>
+</body>
+</html>
